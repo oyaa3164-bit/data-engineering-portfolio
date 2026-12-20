@@ -27,3 +27,17 @@ python etl_pipeline.py
 
 ---
 
+## Orchestration with Apache Airflow
+
+This pipeline has also been converted into an Airflow DAG (`sales_pipeline`) so it runs automatically on a daily schedule instead of being started by hand. The DAG file is `sales_dag.py`.
+
+
+### How the DAG works
+
+- **extract**: builds the raw sales data and passes it to the next task.
+- **transform**: standardizes product and region names, fills missing quantities, and converts order dates.
+- **load**: saves the cleaned data into a SQLite table called `sales_clean`.
+
+### Running the Airflow version
+
+In Ubuntu, run `source ~/airflow-env/bin/activate` and then `airflow standalone`. Open `localhost:8080`, switch on `sales_pipeline`, and click Trigger. All three tasks (extract, transform, load) should turn green. 
