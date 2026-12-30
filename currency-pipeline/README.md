@@ -6,6 +6,7 @@ A daily data pipeline, orchestrated with Apache Airflow, that collects the US do
 
 - **Extract:** calls the Frankfurter API (no API key needed) and gets the latest rates for EUR, GBP and GHS.
 - **Transform:** cleans the currency codes, rounds the rates to 4 decimal places and adds a `fetched_at` timestamp.
+- **Validate:** checks that EUR, GBP and GHS are all present and that every rate is a positive number. If a check fails, the task fails and nothing is saved.
 - **Load:** saves the new rates into a SQLite table called `exchange_rates`, skipping any rate that is already stored for that date and currency.
 
 ## Handling duplicate data

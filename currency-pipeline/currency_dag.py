@@ -45,6 +45,20 @@ def load(**context):
     df.to_sql("exchange_rates", engine, if_exists="append", index=False)
     logger.info(f"Loaded {len(df)} rows into exchange_rates")
 
+def validate(**context):
+    clean_json = context['ti'].xcom_pull(key='clean_rates', task_ids='transform')
+    df = pd.read_json(io.StringIO(clean_json))
+    logger.info("Starting VALIDATE step...")
+    missing = {"EUR", "GBP", "GHS"} - set(df['quote'])
+    if missing:
+        raise ValueError(f"Missing currencies: {missing}")
+    if df['rate'].isna().any():
+        raise ValueError("Found a missing rate")
+    if (df['rate'] <= 0).any():
+        raise ValueError("Found a rate that is zero or negative")
+    logger.info("All data quality checks passed")
+
+
 with DAG(
     "currency_pipeline",
     start_date=datetime(2024, 1, 1),
@@ -55,8 +69,8 @@ with DAG(
 
     task1 = PythonOperator(task_id="extract", python_callable=extract)
     task2 = PythonOperator(task_id="transform", python_callable=transform)
+    task_validate = PythonOperator(task_id="validate", python_callable=validate)
     task3 = PythonOperator(task_id="load", python_callable=load)
 
-    task1 >> task2 >> task3
-
+    task1 >> task2 >> task_validate >> task3
 
